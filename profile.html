@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profil</title>
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; display: flex; justify-content: center; align-items: center; height: 100vh; }
+    .container { background: #fff; padding: 30px 40px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 100%; max-width: 400px; text-align: center; }
+    h2 { margin-bottom: 20px; color: #333; }
+    p { margin: 8px 0; color: #555; }
+    button { margin-top: 20px; width: 100%; padding: 12px; background: #e11d48; color: #fff; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; transition: background 0.3s ease; }
+    button:hover { background: #be123c; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Mon Profil</h2>
+    <div id="profile"></div>
+    <button onclick="logout()">Se déconnecter</button>
+  </div>
+
+  <script>
+    async function getProfile(){
+      const token = localStorage.getItem("token");
+      if(!token){
+        document.getElementById("profile").innerText = "⚠️ Vous devez vous connecter";
+        return;
+      }
+      try{
+        const response = await fetch("http://localhost:5000/user/profile", {
+          method:"GET",
+          headers: {"Authorization": "Bearer "+token}
+        });
+        const data = await response.json();
+        if(response.ok){
+          document.getElementById("profile").innerHTML = `
+            <p><strong>Nom:</strong> ${data.name}</p>
+            <p><strong>Email:</strong> ${data.email}</p>
+            <p><strong>Téléphone:</strong> ${data.phone || "Non renseigné"}</p>
+          `;
+        } else {
+          document.getElementById("profile").innerText = "❌ Erreur de chargement";
+        }
+      }catch(err){
+        document.getElementById("profile").innerText = "⚠️ Erreur serveur";
+      }
+    }
+
+    function logout(){
+      localStorage.removeItem("token");
+      window.location.href = "login.html";
+    }
+
+    getProfile();
+  </script>
+</body>
+</html>
