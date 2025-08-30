@@ -1,0 +1,256 @@
+// === Dépendances & App ===
+const express = require("express");
+const cors = require("cors");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+const { Pool } = require("pg");
+
+const app = express();
+app.use(cors());
+app.use(express.json()); // Parser JSON
+
+// === Config JWT ===
+const SECRET = process.env.JWT_SECRET || "secret123"; // ⚠️ change en production
+
+// === Connexion PostgreSQL ===
+const pool = new Pool({
+  user: "postgres",
+  host: "localhost",
+  database: "reservation",
+  password: "ghassen",
+  port: 5432,
+});
+
+// === Middleware d'authentification ===
+function authMiddleware(req, res, next) {
+  const authHeader = req.headers["authorization"];
+  if (!authHeader) return res.status(401).json({ error: "Accès refusé" });
+
+  const token = authHeader.split(" ")[1];
+  if (!token) return res.status(401).json({ error: "Token manquant" });
+
+  try {
+    const decoded = jwt.verify(token, SECRET);
+    req.user = decoded; // { id: ... }
+    next();
+  } catch (err) {
+    return res.status(403).json({ error: "Token invalide" });
+  }
+}
+
+// === Routes ===
+
+// Test serveur
+app.get("/", (req, res) => res.send("Serveur Node.js fonctionne ✅"));
+
+// === Authentification ===
+
+// Inscription
+app.post("/auth/signup", async (req, res) => {
+  try {
+    const { name, email, password, phone } = req.body;
+    if (!email || !password) return res.status(400).json({ error: "Email et mot de passe sont requis" });
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+    await pool.query(
+      "INSERT INTO users (name, email, password, phone) VALUES ($1, $2, $3, $4)",
+      [name || null, email, hashedPassword, phone || null]
+    );
+
+    res.status(201).json({ message: "Utilisateur créé avec succès" });
+  } catch (e) {
+    if (e.code === "23505") return res.status(409).json({ error: "Email déjà utilisé" });
+    console.error("❌ Erreur signup:", e);
+    res.status(400).json({ error: "Erreur lors de l'inscription" });
+  }
+});
+
+// Connexion
+app.post("/auth/login", async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    const result = await pool.query("SELECT * FROM users WHERE email = $1", [email]);
+    const user = result.rows[0];
+    if (!user) return res.status(400).json({ error: "Email ou mot de passe incorrect" });
+
+    const ok = await bcrypt.compare(password, user.password);
+    if (!ok) return res.status(400).json({ error: "Email ou mot de passe incorrect" });
+
+    const token = jwt.sign({ id: user.id }, SECRET, { expiresIn: "1h" });
+    res.json({ token });
+  } catch (e) {
+    console.error("❌ Erreur login:", e);
+    res.status(500).json({ error: "Erreur serveur" });
+  }
+});
+
+// Profil (protégé)
+app.get("/user/profile", authMiddleware, async (req, res) => {
+  try {
+    const result = await pool.query(
+      "SELECT name, email, phone FROM users WHERE id = $1",
+      [req.user.id]
+    );
+    const user = result.rows[0];
+    if (!user) return res.status(404).json({ error: "Utilisateur non trouvé" });
+    res.json(user);
+  } catch (e) {
+    console.error("❌ Erreur profile:", e);
+    res.status(500).json({ error: "Erreur serveur" });
+  }
+});
+
+// Supprimer compte (protégé)
+app.delete("/user/delete", authMiddleware, async (req, res) => {
+  try {
+    const result = await pool.query(
+      "DELETE FROM users WHERE id = $1 RETURNING id",
+      [req.user.id]
+    );
+    if (result.rowCount === 0) return res.status(404).json({ error: "Utilisateur non trouvé" });
+    res.json({ message: "Compte supprimé avec succès" });
+  } catch (e) {
+    console.error("❌ Erreur suppression:", e);
+    res.status(500).json({ error: "Erreur lors de la suppression du compte" });
+  }
+});
+
+// === Clubs / Terrains ===
+
+// Ajouter un club
+app.post("/clubs/add", async (req, res) => {
+  try {
+    const { name, location, type, capacity, photo } = req.body;
+    if (!name || !location || !type || !capacity)
+      return res.status(400).json({ error: "Tous les champs sauf photo sont requis." });
+
+    const result = await pool.query(
+      "INSERT INTO clubs (name, location, type, capacity, photo) VALUES ($1, $2, $3, $4, $5) RETURNING *",
+      [name, location, type, capacity, photo || null]
+    );
+
+    res.status(201).json({ message: "Club ajouté avec succès !", club: result.rows[0] });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Erreur serveur lors de l'ajout du club." });
+  }
+});
+
+// Lister tous les clubs
+app.get("/clubs", async (req, res) => {
+  try {
+    const result = await pool.query("SELECT * FROM clubs ORDER BY created_at DESC");
+    res.json(result.rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Erreur serveur lors de la récupération des clubs." });
+  }
+});
+
+// Récupérer tous les clubs d'un type spécifique
+app.get("/clubs/type/:type", async (req, res) => {
+  const { type } = req.params;
+  try {
+    const result = await pool.query(
+      "SELECT * FROM clubs WHERE type = $1 ORDER BY created_at DESC",
+      [type]
+    );
+    res.json(result.rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Erreur serveur lors de la récupération des clubs." });
+  }
+});
+
+
+// === Lancer le serveur ===
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => console.log(`🚀 Serveur démarré sur http://localhost:${PORT}`));
+
+
+log in 
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Connexion</title>
+  <link rel="stylesheet" href="signup.css">
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; display: flex; justify-content: center; align-items: center; height: 100vh; }
+    .container { background: #fff; padding: 30px 40px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 100%; max-width: 400px; }
+    h2 { text-align: center; margin-bottom: 20px; color: #333; }
+    input { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; }
+    button { width: 100%; padding: 12px; background: #4f46e5; color: #fff; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; transition: background 0.3s ease; }
+    button:hover { background: #4338ca; }
+    p { text-align: center; margin-top: 10px; font-size: 14px; }
+    a { color: #4f46e5; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    #message { text-align: center; margin-top: 10px; font-size: 14px; color: red; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Connexion</h2>
+    <form id="loginForm">
+      <input type="email" id="email" placeholder="Email" required>
+       <div class="password-container">
+  <input type="password" id="password" placeholder="Mot de passe" required>
+  <span id="togglePassword">
+    <!-- Icône œil (visible par défaut) -->
+    <svg id="eyeOpen" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 
+        4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+    </svg>
+
+    <!-- Icône œil barré (cachée par défaut) -->
+    <svg id="eyeClosed" style="display:none;" xmlns="http://www.w3.org/2000/svg" 
+      fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+        d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 
+        0-8.269-2.943-9.543-7a9.956 9.956 0 012.112-3.592m3.107-2.325A9.956 
+        9.956 0 0112 5c4.478 0 8.269 2.943 9.543 7a9.956 9.956 
+        0 01-4.221 5.292M15 12a3 3 0 11-6 0 3 3 0 
+        016 0zM3 3l18 18"/>
+    </svg>
+  </span>
+</div>
+      <button type="submit">Se connecter</button>
+      <p> <a href="forgot.html">Mot de passe oublié ?</a></p>
+    </form>
+    <p>Pas encore de compte ? <a href="signup.html">Créer un compte</a></p>
+    <p id="message"></p>
+  </div>
+
+  <script>
+    document.getElementById("loginForm").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      const email = document.getElementById("email").value;
+      const password = document.getElementById("password").value;
+
+      try {
+        const response = await fetch("http://localhost:5000/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await response.json();
+        if(response.ok){
+          localStorage.setItem("token", data.token);
+          document.getElementById("message").innerText = "✅ Connexion réussie";
+          setTimeout(()=> window.location.href = "index.html", 1000);
+        } else {
+          document.getElementById("message").innerText = "❌ "+data.error;
+        }
+      } catch(err) {
+        document.getElementById("message").innerText = "⚠️ Erreur serveur";
+      }
+    });
+    
+  </script>
+  <script src="password.js"></script>
+</body>
+</html>

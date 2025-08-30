@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ajouter votre club</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f2f5;
+      margin: 0;
+      padding: 0;
+    }
+
+    .navbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 30px;
+      background: #00796b;
+      color: white;
+    }
+
+    .navbar .logo { font-weight: bold; font-size: 1.3rem; }
+    .navbar a {
+      color: white;
+      text-decoration: none;
+      margin-left: 20px;
+      transition: 0.3s;
+    }
+    .navbar a:hover { text-decoration: underline; }
+
+    .container {
+      max-width: 500px;
+      margin: 50px auto;
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+
+    h2 { text-align: center; margin-bottom: 20px; color: #00796b; }
+
+    label { display: block; margin-top: 15px; font-weight: bold; }
+    input, textarea, select {
+      width: 100%;
+      padding: 10px;
+      margin-top: 5px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 1rem;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 20px;
+      border: none;
+      border-radius: 8px;
+      background: #00796b;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    button:hover { background: #004d40; }
+  </style>
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="logo">🏆 Play Tunisia</div>
+    <nav id="nav-links">
+      <a href="./club.html">Ajouter votre club</a>
+      <a href="index.html#terrains">Terrains</a>
+      <a href="index.html#reservation">Réserver</a>
+      <a href="profile.html">Mon compte</a>
+    </nav>
+  </header>
+
+  <div class="container">
+    <h2>Ajouter votre club</h2>
+    <form id="clubForm">
+      <label for="name">Nom du club</label>
+      <input type="text" id="name" required>
+
+      <label for="location">Localisation</label>
+      <input type="text" id="location" required>
+
+      <label for="type">Type de terrain</label>
+      <select id="type" required>
+        <option value="">-- Choisissez --</option>
+        <option value="football">Football</option>
+        <option value="tennis">Tennis</option>
+        <option value="padel">Padel</option>
+        <option value="basket">Basket</option>
+      </select>
+
+      <label for="capacity">Capacité</label>
+      <input type="number" id="capacity" required>
+
+      <label for="photo">Lien photo</label>
+      <input type="text" id="photo" placeholder="https://example.com/photo.jpg">
+
+      <button type="submit">Ajouter le club</button>
+    </form>
+  </div>
+
+  <script>
+    const form = document.getElementById('clubForm');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const clubData = {
+        name: document.getElementById('name').value.trim(),
+        location: document.getElementById('location').value.trim(),
+        type: document.getElementById('type').value,
+        capacity: parseInt(document.getElementById('capacity').value),
+        photo: document.getElementById('photo').value.trim()
+      };
+
+      try {
+        const response = await fetch("http://localhost:5000/clubs/add", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(clubData)
+        });
+
+        let data;
+        try {
+          data = await response.json();
+        } catch (err) {
+          const text = await response.text();
+          console.error("Impossible de parser la réponse JSON:", text);
+          alert("⚠️ Erreur serveur ou URL incorrecte");
+          return;
+        }
+
+        if (response.ok) {
+          alert("✅ " + data.message);
+
+          // Redirection automatique selon le type de terrain
+          switch(clubData.type) {
+            case "football":
+              window.location.href = "foot.html";
+              break;
+            case "tennis":
+              window.location.href = "tennis.html";
+              break;
+            case "padel":
+              window.location.href = "padel.html";
+              break;
+            case "basket":
+              window.location.href = "basket.html";
+              break;
+            default:
+              window.location.href = "index.html";
+          }
+
+          form.reset();
+        } else {
+          alert("❌ " + (data.error || "Erreur lors de l'ajout du club"));
+        }
+
+      } catch (err) {
+        console.error("Erreur fetch:", err);
+        alert("⚠️ Impossible de contacter le serveur");
+      }
+    });
+  </script>
+
+</body>
+</html>

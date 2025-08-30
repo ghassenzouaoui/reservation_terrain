@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Mot de passe oublié</title>
+  <link rel="stylesheet" href="forget.css">
+</head>
+<body>
+  <div class="container">
+    <h2>Mot de passe oublié</h2>
+    <form id="forgotForm">
+      <input type="email" id="email" placeholder="Votre email" required>
+      <button type="submit">Envoyer</button>
+    </form>
+    <p id="msg"></p>
+  </div>
+
+  <script>
+    document.getElementById("forgotForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("email").value;
+
+      try {
+        const res = await fetch("http://localhost:5000/auth/forgot-password", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email })
+        });
+
+        const data = await res.json();
+        document.getElementById("msg").innerText = data.message || data.error;
+
+        if(res.ok){
+          setTimeout(() => window.location.href = "reset.html", 2000);
+        }
+
+      } catch(err) {
+        document.getElementById("msg").innerText = "⚠️ Erreur serveur";
+      }
+    });
+  </script>
+</body>
+</html>

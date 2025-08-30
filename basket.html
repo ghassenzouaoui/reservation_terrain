@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Terrains de Basket</title>
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; margin:0; background:linear-gradient(135deg,#fff3e0,#e0f2f1); }
+    header { text-align:center; padding:25px; background:#e65100; color:white; }
+    .container { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:20px; padding:20px; }
+    .terrain { background:white; border-radius:12px; overflow:hidden; box-shadow:0 5px 15px rgba(0,0,0,0.1); transition:.3s; }
+    .terrain:hover { transform:translateY(-5px); box-shadow:0 10px 20px rgba(0,0,0,0.2); }
+    .terrain img { width:100%; height:200px; object-fit:cover; }
+    .terrain-content { padding:15px; }
+    .terrain h2 { margin:0 0 10px; color:#e65100; }
+    footer { text-align:center; padding:20px; }
+    footer a { text-decoration:none; color:#e65100; font-weight:bold; border:2px solid #e65100; padding:10px 18px; border-radius:6px; transition:.3s; }
+    footer a:hover { background:#e65100; color:white; }
+    @media(max-width:600px){ .terrain img{height:160px;} }
+
+    /* Style du filtre */
+    .filter-container {
+      max-width: 400px;
+      margin: 20px auto;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+    .filter-container input {
+      flex: 1;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 1rem;
+    }
+    .filter-container button {
+      padding: 10px 15px;
+      border-radius: 6px;
+      border: none;
+      background-color: #e65100;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    .filter-container button:hover { background-color: #bf360c; }
+  </style>
+</head>
+<body>
+  <header><h1>Terrains de Basket disponibles 🏀</h1></header>
+
+  <div class="filter-container">
+    <input type="text" id="filterInput" placeholder="Entrez le lieu...">
+    <button id="filterBtn">Filtrer</button>
+  </div>
+
+  <div class="container" id="clubsContainer"></div>
+
+  <footer><a href="index.html">⬅ Retour à l'accueil</a></footer>
+
+  <script>
+    const clubsContainer = document.getElementById("clubsContainer");
+    const filterInput = document.getElementById("filterInput");
+    const filterBtn = document.getElementById("filterBtn");
+
+    let allClubs = []; // Stockage de tous les clubs pour le filtre
+
+    async function loadBasketClubs() {
+      try {
+        const response = await fetch("http://localhost:5000/clubs/type/basket");
+        if (!response.ok) throw new Error(`Erreur HTTP: ${response.status}`);
+        const clubs = await response.json();
+        allClubs = clubs; // sauvegarde pour filtrage
+        displayClubs(clubs);
+      } catch (err) {
+        console.error(err);
+        clubsContainer.innerHTML = "<p>⚠️ Erreur serveur ou endpoint non trouvé.</p>";
+      }
+    }
+
+    function displayClubs(clubs) {
+      clubsContainer.innerHTML = "";
+      if (!clubs || clubs.length === 0) {
+        clubsContainer.innerHTML = "<p>Aucun club trouvé pour ce lieu.</p>";
+        return;
+      }
+      clubs.forEach(club => {
+        const div = document.createElement("div");
+        div.className = "terrain";
+        div.innerHTML = `
+          <img src="${club.photo || './img/basket.jpg'}" alt="${club.name}">
+          <div class="terrain-content">
+            <h2>${club.name}</h2>
+            <p>${club.location} - Capacité: ${club.capacity}</p>
+          </div>
+        `;
+        clubsContainer.appendChild(div);
+      });
+    }
+
+    // Filtrer par lieu
+    filterBtn.addEventListener("click", () => {
+      const filterValue = filterInput.value.toLowerCase();
+      const filteredClubs = allClubs.filter(club => club.location.toLowerCase().includes(filterValue));
+      displayClubs(filteredClubs);
+    });
+
+    // Filtrage en temps réel (optionnel)
+    filterInput.addEventListener("keyup", () => {
+      const filterValue = filterInput.value.toLowerCase();
+      const filteredClubs = allClubs.filter(club => club.location.toLowerCase().includes(filterValue));
+      displayClubs(filteredClubs);
+    });
+
+    // Chargement initial
+    loadBasketClubs();
+  </script>
+</body>
+</html>

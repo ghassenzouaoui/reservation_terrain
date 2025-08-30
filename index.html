@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Play Tunisia - Réservation de terrains</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="logo">🏆 Play Tunisia</div>
+    <nav id="nav-links">
+      <a href="./club.html">Ajouter votre club</a>
+      <a href="#terrains">Terrains</a>
+      <a href="#reservation">Réserver</a>
+      <a href="./profile.html">Mon compte</a>
+
+    </nav>
+    <div class="burger" id="burger">
+      <div></div>
+      <div></div>
+      <div></div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="hero-content">
+      <h1>Réservez vos terrains en Tunisie</h1>
+      <p>Football ⚽ | Tennis 🎾 | Padel 🏓 | Basket 🏀</p>
+      <a href="#reservation" class="btn">Réserver maintenant</a>
+    </div>
+  </section>
+
+ <!-- Liste des terrains -->
+<section id="terrains" class="terrains">
+  <h2>Nos terrains disponibles</h2>
+  <div class="terrain-grid">
+    
+    <a href="foot.html" class="card">
+      <img src="./img/foot.jpg" alt="Terrain de football">
+      <h3>Football</h3>
+      <p>Terrains gazonnés et synthétiques pour vos matchs.</p>
+    </a>
+
+    <a href="tennis.html" class="card">
+      <img src="./img/tennis.jpg" alt="Terrain de tennis">
+      <h3>Tennis</h3>
+      <p>Terrains rapides et terre battue pour vos parties.</p>
+    </a>
+
+    <a href="padel.html" class="card">
+      <img src="./img/padel.jpg" alt="Terrain de padel">
+      <h3>Padel</h3>
+      <p>Des terrains modernes pour découvrir le padel.</p>
+    </a>
+
+    <a href="basket.html" class="card">
+      <img src="img/basket.jpg" alt="Terrain de basket">
+      <h3>Basket</h3>
+      <p>Terrains parfaits pour vos 3 contre 3 et matchs officiels.</p>
+    </a>
+
+  </div>
+</section>
+
+
+  <!-- Formulaire de réservation -->
+  <section id="reservation" class="reservation">
+    <h2>Réserver un terrain</h2>
+    <form id="reservationForm">
+      <select id="type" name="type" required>
+        <option value="">-- Choisissez un type de terrain --</option>
+        <option value="foot">⚽ Football</option>
+        <option value="tennis">🎾 Tennis</option>
+        <option value="padel">🏓 Padel</option>
+        <option value="basket">🏀 Basket</option>
+      </select>
+      <input type="text" id="nomTerrain" name="nomTerrain" placeholder="Nom du terrain (ex: Stade El Menzah)" required>
+      <input type="date" id="date" required>
+      <input type="time" id="time" required>
+      <select id="duree" name="duree" required>
+    <option value="">-- Durée de réservation --</option>
+    <option value="1">1h</option>
+    <option value="1.5">1h30</option>
+    <option value="2">2h</option>
+    <option value="2.5">2h30</option>
+    <option value="3">3h</option>
+    <option value="3.5">3h30</option>
+    <option value="4">4h</option>
+    <option value="4.5">4h30</option>
+    <option value="5">5h</option>
+  </select>
+      <button type="submit">Reserver</button>
+    </form>
+    <div id="result"></div>
+  </section>
+
+  <!-- Footer -->
+  <footer id="contact">
+    <p>© 2025 Play Tunisia - Tous droits réservés</p>
+  </footer>
+  
+
+  <script src="script.js"></script>
+</body>
+</html>

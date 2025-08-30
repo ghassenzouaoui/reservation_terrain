@@ -9,15 +9,19 @@
     .container { background: #fff; padding: 30px 40px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 100%; max-width: 400px; text-align: center; }
     h2 { margin-bottom: 20px; color: #333; }
     p { margin: 8px 0; color: #555; }
-    button { margin-top: 20px; width: 100%; padding: 12px; background: #e11d48; color: #fff; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; transition: background 0.3s ease; }
-    button:hover { background: #be123c; }
+    button { margin-top: 15px; width: 100%; padding: 12px; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; transition: background 0.3s ease; }
+    .logout { background: #e11d48; color: #fff; }
+    .logout:hover { background: #be123c; }
+    .delete { background: #991b1b; color: #fff; }
+    .delete:hover { background: #7f1d1d; }
   </style>
 </head>
 <body>
   <div class="container">
     <h2>Mon Profil</h2>
     <div id="profile"></div>
-    <button onclick="logout()">Se déconnecter</button>
+    <button class="logout" onclick="logout()">Se déconnecter</button>
+    <button class="delete" onclick="deleteAccount()">Supprimer mon compte</button>
   </div>
 
   <script>
@@ -50,6 +54,31 @@
     function logout(){
       localStorage.removeItem("token");
       window.location.href = "login.html";
+    }
+
+    async function deleteAccount(){
+      if(!confirm("⚠️ Êtes-vous sûr de vouloir supprimer votre compte ? Cette action est irréversible.")) return;
+
+      const token = localStorage.getItem("token");
+      if(!token) return alert("Vous devez être connecté");
+
+      try{
+        const response = await fetch("http://localhost:5000/user/delete", {
+          method: "DELETE",
+          headers: {"Authorization": "Bearer "+token}
+        });
+
+        const data = await response.json();
+        if(response.ok){
+          alert("✅ " + data.message);
+          localStorage.removeItem("token");
+          window.location.href = "signup.html";
+        } else {
+          alert("❌ " + (data.error || "Erreur lors de la suppression du compte"));
+        }
+      }catch(err){
+        alert("⚠️ Erreur serveur");
+      }
     }
 
     getProfile();

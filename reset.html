@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Réinitialiser mot de passe</title>
+  <link rel="stylesheet" href="forget.css">
+  <style>
+    .password-container {
+      position: relative;
+      width: 100%;
+      margin-top: 10px;
+    }
+    .password-container input {
+      width: 100%;
+      padding-right: 40px;
+    }
+    .password-container span {
+      position: absolute;
+      top: 50%;
+      right: 10px;
+      transform: translateY(-50%);
+      cursor: pointer;
+      font-size: 18px;
+      color: #555;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Réinitialiser le mot de passe</h2>
+    <form id="resetForm">
+      <input type="text" id="resetCode" placeholder="Code reçu par email" required>
+
+      <div class="password-container">
+        <input type="password" id="newPassword" placeholder="Nouveau mot de passe" required>
+        <span id="togglePassword">👁️</span>
+      </div>
+
+      <button type="submit">Changer le mot de passe</button>
+    </form>
+    <p id="msg"></p>
+  </div>
+
+  <script>
+    // toggle œil
+    const toggle = document.getElementById("togglePassword");
+    const passwordInput = document.getElementById("newPassword");
+    toggle.addEventListener("click", () => {
+      const type = passwordInput.type === "password" ? "text" : "password";
+      passwordInput.type = type;
+      toggle.textContent = type === "password" ? "👁️" : "🙈";
+    });
+
+    // soumission
+    document.getElementById("resetForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const code = document.getElementById("resetCode").value;
+      const password = document.getElementById("newPassword").value;
+
+      try {
+        const res = await fetch("http://localhost:5000/auth/reset-password-code", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code, password })
+        });
+
+        const data = await res.json();
+        document.getElementById("msg").innerText = data.message || data.error;
+
+        if(res.ok){
+          setTimeout(() => window.location.href = "login.html", 2000);
+        }
+
+      } catch(err) {
+        document.getElementById("msg").innerText = "⚠️ Erreur serveur";
+      }
+    });
+  </script>
+</body>
+</html>
