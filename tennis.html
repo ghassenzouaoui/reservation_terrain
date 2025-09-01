@@ -8,7 +8,7 @@
     body { font-family: 'Segoe UI', sans-serif; margin:0; background:linear-gradient(135deg,#fce4ec,#e3f2fd); }
     header { text-align:center; padding:25px; background:#3949ab; color:white; }
     .container { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:20px; padding:20px; }
-    .terrain { background:white; border-radius:12px; overflow:hidden; box-shadow:0 5px 15px rgba(0,0,0,0.1); transition:.3s; }
+    .terrain { background:white; border-radius:12px; overflow:hidden; box-shadow:0 5px 15px rgba(0,0,0,0.1); transition:.3s; cursor:pointer; }
     .terrain:hover { transform:translateY(-5px); box-shadow:0 10px 20px rgba(0,0,0,0.2); }
     .terrain img { width:100%; height:200px; object-fit:cover; }
     .terrain-content { padding:15px; }
@@ -16,9 +16,7 @@
     footer { text-align:center; padding:20px; }
     footer a { text-decoration:none; color:#3949ab; font-weight:bold; border:2px solid #3949ab; padding:10px 18px; border-radius:6px; transition:.3s; }
     footer a:hover { background:#3949ab; color:white; }
-    @media(max-width:600px){ .terrain img{height:160px;} }
 
-    /* Style du filtre */
     .filter-container {
       max-width: 400px;
       margin: 20px auto;
@@ -42,7 +40,7 @@
       cursor: pointer;
       transition: background 0.3s;
     }
-    .filter-container button:hover { background-color: #3949ab; }
+    .filter-container button:hover { background-color: #1a237e; }
   </style>
 </head>
 <body>
@@ -53,9 +51,7 @@
     <button id="filterButton">Filtrer</button>
   </div>
 
-  <div class="container" id="clubsContainer">
-    <!-- Les clubs seront ajoutés dynamiquement ici -->
-  </div>
+  <div class="container" id="clubsContainer"></div>
 
   <footer><a href="index.html">⬅ Retour à l'accueil</a></footer>
 
@@ -63,6 +59,7 @@
     const clubsContainer = document.getElementById("clubsContainer");
     const filterInput = document.getElementById("filterInput");
     const filterButton = document.getElementById("filterButton");
+    let allClubs = [];
 
     async function loadClubs(lieu = "") {
       try {
@@ -70,44 +67,45 @@
         if (!response.ok) throw new Error(`Erreur HTTP: ${response.status}`);
         let clubs = await response.json();
 
-        // Filtre par lieu si indiqué
         if (lieu) {
           clubs = clubs.filter(club => club.location.toLowerCase().includes(lieu.toLowerCase()));
         }
 
-        clubsContainer.innerHTML = "";
-        if (!clubs || clubs.length === 0) {
-          clubsContainer.innerHTML = "<p>Aucun club trouvé pour ce lieu.</p>";
-          return;
-        }
-
-        clubs.forEach(club => {
-          const div = document.createElement("div");
-          div.className = "terrain";
-          div.innerHTML = `
-            <img src="${club.photo || './img/tennis.jpg'}" alt="${club.name}">
-            <div class="terrain-content">
-              <h2>${club.name}</h2>
-              <p>${club.location} - Capacité: ${club.capacity}</p>
-            </div>
-          `;
-          clubsContainer.appendChild(div);
-        });
-
+        allClubs = clubs;
+        displayClubs(clubs);
       } catch (err) {
         console.error(err);
         clubsContainer.innerHTML = "<p>⚠️ Erreur serveur ou endpoint non trouvé.</p>";
       }
     }
 
-    // Charger tous les clubs au chargement
+    function displayClubs(clubs) {
+      clubsContainer.innerHTML = "";
+      if (!clubs || clubs.length === 0) {
+        clubsContainer.innerHTML = "<p>Aucun club trouvé pour ce lieu.</p>";
+        return;
+      }
+      clubs.forEach(club => {
+        const div = document.createElement("div");
+        div.className = "terrain";
+        div.innerHTML = `
+          <img src="${club.photo || './img/tennis.jpg'}" alt="${club.name}">
+          <div class="terrain-content">
+            <h2>${club.name}</h2>
+            <p>${club.location} - Capacité: ${club.capacity}</p>
+          </div>
+        `;
+        div.addEventListener("click", () => {
+          window.location.href = `terrain.html?id=${club.id}&type=tennis`;
+        });
+        clubsContainer.appendChild(div);
+      });
+    }
+
+    filterButton.addEventListener("click", () => displayClubs(allClubs.filter(club => club.location.toLowerCase().includes(filterInput.value.toLowerCase()))));
+    filterInput.addEventListener("keyup", () => displayClubs(allClubs.filter(club => club.location.toLowerCase().includes(filterInput.value.toLowerCase()))));
+
     loadClubs();
-
-    // Filtrer au clic du bouton
-    filterButton.addEventListener("click", () => loadClubs(filterInput.value));
-
-    // Optionnel : filtrage en temps réel
-    filterInput.addEventListener("keyup", () => loadClubs(filterInput.value));
   </script>
 </body>
 </html>

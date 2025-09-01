@@ -241,6 +241,45 @@ app.post("/reservations", authMiddleware, async (req, res) => {
   }
 });
 
+// === Détails d'un terrain + ses réservations ===
+app.get("/clubs/:id/details", async (req, res) => {
+  const { id } = req.params;
+  try {
+    // Récupérer les infos du club
+    const clubResult = await pool.query(
+      "SELECT id, name, location, capacity, photo, type FROM clubs WHERE id = $1",
+      [id]
+    );
+    if (clubResult.rows.length === 0) {
+      return res.status(404).json({ error: "Terrain non trouvé" });
+    }
+
+    const club = clubResult.rows[0];
+
+    // Récupérer les réservations formatées
+    const reservationsResult = await pool.query(
+      `SELECT 
+          id,
+          user_id,
+          TO_CHAR(date_reservation, 'YYYY-MM-DD') AS date,
+          TO_CHAR(heure_debut, 'HH24:MI') AS start_time,
+          TO_CHAR(heure_fin, 'HH24:MI') AS end_time,
+          status
+       FROM reservations
+       WHERE club_id = $1
+       ORDER BY date_reservation, heure_debut`,
+      [id]
+    );
+
+    club.reservations = reservationsResult.rows;
+
+    res.json(club);
+  } catch (err) {
+    console.error("❌ Erreur détails terrain:", err.message);
+    res.status(500).json({ error: "Erreur serveur lors de la récupération du terrain." });
+  }
+});
+
 
 // === Lancer le serveur ===
 const PORT = process.env.PORT || 5000;

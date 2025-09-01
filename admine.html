@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interface Admin - Terrains</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f4f6f9;
+      margin: 0;
+      padding: 0;
+    }
+
+    header {
+      background: #2c3e50;
+      color: white;
+      padding: 15px;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0;
+    }
+
+    .container {
+      padding: 20px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      background: white;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+    table th, table td {
+      padding: 12px;
+      text-align: center;
+      border-bottom: 1px solid #ddd;
+    }
+
+    table th {
+      background: #34495e;
+      color: white;
+    }
+
+    .btn {
+      padding: 6px 12px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .btn-edit {
+      background: #3498db;
+      color: white;
+    }
+
+    .btn-delete {
+      background: #e74c3c;
+      color: white;
+    }
+
+    .btn-add {
+      background: #2ecc71;
+      color: white;
+      margin-top: 10px;
+      display: inline-block;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1><i class="fas fa-futbol"></i> Interface Admin - Gestion des Terrains</h1>
+  </header>
+
+  <div class="container">
+    <button class="btn btn-add"><i class="fas fa-plus"></i> Ajouter un terrain</button>
+
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Nom du Terrain</th>
+          <th>Type</th>
+          <th>Disponibilité</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="terrain-list">
+        <!-- Les terrains seront insérés ici -->
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    // Exemple de données simulées (normalement récupérées depuis backend PostgreSQL)
+    const terrains = [
+      { id: 1, nom: "Stade Tebourba", type: "Football", dispo: "Disponible" },
+      { id: 2, nom: "Club Ariana", type: "Tennis", dispo: "Réservé" },
+      { id: 3, nom: "Padel Marsa", type: "Padel", dispo: "Disponible" }
+    ];
+
+    const list = document.getElementById("terrain-list");
+
+    // Remplir le tableau avec les terrains
+    terrains.forEach(t => {
+      const row = document.createElement("tr");
+      row.innerHTML = `
+        <td>${t.id}</td>
+        <td>${t.nom}</td>
+        <td>${t.type}</td>
+        <td>${t.dispo}</td>
+        <td>
+          <button class="btn btn-edit"><i class="fas fa-edit"></i></button>
+          <button class="btn btn-delete"><i class="fas fa-trash"></i></button>
+        </td>
+      `;
+      list.appendChild(row);
+    });
+  </script>
+</body>
+</html>

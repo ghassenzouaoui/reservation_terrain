@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Détails du terrain</title>
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; margin: 0; padding: 0; color: #333; transition: background 0.3s; }
+    header { color: white; text-align: center; padding: 20px; transition: background 0.3s; }
+    .container { max-width: 900px; margin: 20px auto; padding: 20px; background: white; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+    img { width: 100%; border-radius: 10px; margin-bottom: 15px; }
+    h2 { margin-top: 0; transition: color 0.3s; }
+    ul { list-style: none; padding: 0; }
+    li { margin-bottom: 10px; padding: 10px; border-radius: 6px; transition: background 0.3s; }
+    .empty { color: #888; font-style: italic; }
+    footer { text-align: center; margin: 20px; }
+    footer a { text-decoration: none; font-weight: bold; transition: color 0.3s; }
+
+    /* Couleurs par défaut (foot) */
+    body.foot { background: #f0f2f5; }
+    header.foot, h2.foot { background: #00796b; color: white; }
+    li.foot { background: #e0f7fa; }
+    footer a.foot { color: #00796b; }
+    
+    body.padel { background: linear-gradient(135deg,#f3e5f5,#e8f5e9); }
+    header.padel, h2.padel { background: #6a1b9a; color: white; }
+    li.padel { background: #e1bee7; }
+    footer a.padel { color: #6a1b9a; }
+
+    body.tennis { background: linear-gradient(135deg,#fce4ec,#e3f2fd); }
+    header.tennis, h2.tennis { background: #3949ab; color: white; }
+    li.tennis { background: #c5cae9; }
+    footer a.tennis { color: #3949ab; }
+
+    body.basket { background: linear-gradient(135deg,#fff3e0,#e0f2f1); }
+    header.basket, h2.basket { background: #e65100; color: white; }
+    li.basket { background: #ffe0b2; }
+    footer a.basket { color: #e65100; }
+  </style>
+</head>
+<body class="foot">
+
+  <header id="header">
+    <h1>Détails du terrain</h1>
+  </header>
+
+  <div class="container" id="terrainContainer">
+    <p>Chargement...</p>
+  </div>
+
+  <footer>
+    <a href="javascript:history.back()" id="backLink">⬅ Retour</a>
+  </footer>
+
+  <script>
+    const terrainContainer = document.getElementById("terrainContainer");
+    const header = document.getElementById("header");
+    const backLink = document.getElementById("backLink");
+
+    function getQueryParam(param) {
+      const urlParams = new URLSearchParams(window.location.search);
+      return urlParams.get(param);
+    }
+
+    // Adapter les couleurs selon le type
+    function setColors(type) {
+      const validTypes = ['foot','padel','tennis','basket'];
+      if (!validTypes.includes(type)) type = 'foot';
+      document.body.className = type;
+      header.className = type;
+      backLink.className = type;
+    }
+
+    async function loadTerrain() {
+      const id = getQueryParam("id");
+      const type = getQueryParam("type"); // foot/padel/tennis/basket
+      setColors(type);
+
+      if (!id) {
+        terrainContainer.innerHTML = "<p class='empty'>❌ Aucun terrain spécifié.</p>";
+        return;
+      }
+
+      try {
+        const response = await fetch(`http://localhost:5000/clubs/${id}/details`);
+        if (!response.ok) throw new Error("Erreur API");
+        const club = await response.json();
+
+        terrainContainer.innerHTML = `
+          <img src="${club.photo || './img/foot.jpg'}" alt="${club.name}">
+          <h2 class="${type}">${club.name}</h2>
+          <p><strong>Lieu :</strong> ${club.location}</p>
+          <p><strong>Capacité :</strong> ${club.capacity} joueurs</p>
+          <p><strong>Type :</strong> ${club.type}</p>
+          <h3>Réservations :</h3>
+          ${
+            club.reservations.length > 0
+              ? `<ul>${club.reservations
+                  .map(r => {
+                    const date = new Date(r.date).toISOString().split('T')[0];
+                    const start = r.start_time.slice(0,5);
+                    const end = r.end_time.slice(0,5);
+                    return `<li class="${type}">📅 ${date} ⏰ ${start} - ${end}<br>Status: ${r.status}</li>`;
+                  })
+                  .join("")}</ul>`
+              : `<p class="empty">Aucune réservation pour le moment.</p>`
+          }
+        `;
+      } catch (err) {
+        console.error(err);
+        terrainContainer.innerHTML = "<p class='empty'>⚠️ Erreur lors du chargement du terrain.</p>";
+      }
+    }
+
+    loadTerrain();
+  </script>
+
+</body>
+</html>
